@@ -33,7 +33,6 @@ palettes, sub-blocks and exact pixel counts remain container responsibilities.
 The contract follows [GIF89a Appendix F](https://www.w3.org/Graphics/GIF/spec-gif89a.txt).
 `bash scripts/check-gif-lzw.sh` exercises both width rules, broken input,
 short buffers, split input and output and expansion bounds using DMD and
-LDC. Its independent Python oracle creates LSB-first literal streams with
-deferred Clear and decodes library output with a separate phrase-table
-implementation. It covers every legal starting width and dictionary
+LDC. Its independent Python oracle creates LSB-first literal and dictionary streams with deferred Clear,
+and decodes library output with a separate phrase-table implementation. It covers every legal starting width and dictionary
 saturation.
