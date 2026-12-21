@@ -44,6 +44,9 @@ allocation-free fixed-Huffman DEFLATE with greedy LZ77 matching, zlib/GZIP
 wrappers with checksums, and stateful cross-chunk streaming. See [the encoding
 contract](docs/ENCODING.md).
 
+The [LZW contract](docs/LZW.md) covers TIFF decode and GIF payload
+encoding and decoding with caller-owned workspaces.
+
 ## Status
 
 Version 0.3.0. The caller-owned streaming GZIP decode surface is admitted as a

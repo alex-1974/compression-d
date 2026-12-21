@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add bounded GIF LZW decoding and encoding with caller-owned buffers,
+  variable initial code widths, LSB-first packing and independent checks.
+
 ## v0.3.0 — 2026-11-08
 
 Admitted the caller-owned streaming GZIP decoder (`GzipState`, `decodeGzip`,
