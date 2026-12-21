@@ -44,11 +44,14 @@ allocation-free fixed-Huffman DEFLATE with greedy LZ77 matching, zlib/GZIP
 wrappers with checksums, and stateful cross-chunk streaming. See [the encoding
 contract](docs/ENCODING.md).
 
+The [LZW contract](docs/LZW.md) covers TIFF decode and GIF payload
+encoding and decoding with caller-owned workspaces.
+
 ## Status
 
-Version 0.2.0. Research repository with an implemented experimental M0 core contract
-(`compression.core`): streaming result types, structured errors and checked
-output/expansion limits. No stable public API or release promise exists yet.
+Version 0.3.0. The caller-owned streaming GZIP decode surface is admitted as a
+stable consumer contract. The remaining codecs and the general package ABI are
+still experimental. See the [stable GZIP contract](docs/GZIP_STREAMING.md).
 
 M1 adds `compression.bitstream` and `compression.huffman`: an LSB-first reader,
 validated canonical Huffman tables, and compact/prefix lookup strategies. See
