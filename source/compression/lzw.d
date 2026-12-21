@@ -166,7 +166,6 @@ Result decodeLzw(ref LzwState state, ref LzwWorkspace workspace,
         }
 
         uint cursor = code;
-        ubyte currentFirst;
         if (code == state.nextCode)
         {
             if (!state.havePrevious || state.stackLength >= lzwDictionarySize)
@@ -174,11 +173,9 @@ Result decodeLzw(ref LzwState state, ref LzwWorkspace workspace,
             workspace.stack[0] = state.firstByte;
             state.stackLength = 1;
             cursor = state.previous;
-            currentFirst = state.firstByte;
         }
         else if (code < state.nextCode)
         {
-            currentFirst = code < state.clearCode ? cast(ubyte) code : workspace.suffix[code];
             state.stackLength = 0;
         }
         else
@@ -193,7 +190,10 @@ Result decodeLzw(ref LzwState state, ref LzwWorkspace workspace,
         }
         if (state.stackLength >= lzwDictionarySize)
             return Result.failure(ErrorCode.invalidData, consumed, produced, state.inputCount);
-        workspace.stack[state.stackLength++] = cast(ubyte) cursor;
+        // The root literal is the first byte of this phrase. The suffix of
+        // a dictionary code is its last byte, which can differ.
+        const currentFirst = cast(ubyte) cursor;
+        workspace.stack[state.stackLength++] = currentFirst;
         state.firstByte = currentFirst;
 
         if (state.havePrevious && state.nextCode < lzwDictionarySize)

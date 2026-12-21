@@ -50,3 +50,16 @@ private ubyte[] pack9(scope const(uint)[] codes) @safe
     result = decodeLzw([cast(ubyte)0], new ubyte[4], workspace);
     assert(result.error.code == ErrorCode.truncatedInput);
 }
+
+
+@safe unittest
+{
+    // One ordinary dictionary phrase (AB) followed by the yet-to-be-added
+    // AB + A. Using the last byte of AB would produce ABB.
+    auto encoded = pack9([256, 65, 66, 258, 260, 257]);
+    LzwWorkspace workspace;
+    ubyte[7] output;
+    const result = decodeLzw(encoded, output[], workspace);
+    assert(result.status == DecodeStatus.done && result.produced == output.length);
+    assert(output[] == cast(const(ubyte)[])"ABABABA");
+}

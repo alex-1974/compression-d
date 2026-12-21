@@ -8,23 +8,49 @@ import sys
 import tempfile
 
 
-def fixed_literal_stream(data, minimum):
-    """Emit legal literal codes, keeping the table full until EOI."""
+def pack_codes(codes, minimum):
+    """Track the code table size as a consumer sees each code."""
     clear = 1 << minimum
-    codes = [clear, *data, clear + 1]
-    position = 0
-    next_code = clear + 2
-    width = minimum + 1
     packed = bytearray((len(codes) * 12 + 7) // 8)
-    for index, code in enumerate(codes):
+    position = 0
+    size = clear + 2
+    previous = False
+    for code in codes:
+        width = min(12, max(minimum + 1, size.bit_length()))
         for bit in range(width):
             packed[position // 8] |= ((code >> bit) & 1) << (position % 8)
             position += 1
-        if index >= 2 and next_code < 4096:
-            next_code += 1
-            if next_code == 1 << width and width < 12:
-                width += 1
+        if code == clear:
+            size = clear + 2
+            previous = False
+        elif code != clear + 1:
+            if previous and size < 4096:
+                size += 1
+            previous = True
     return bytes(packed[:(position + 7) // 8])
+
+
+def dictionary_stream(data, minimum):
+    """Emit reference dictionary phrases, freezing the table when it fills."""
+    clear = 1 << minimum
+    table = {bytes([value]): value for value in range(clear)}
+    phrase = b""
+    codes = [clear]
+    for value in data:
+        symbol = bytes([value])
+        longer = phrase + symbol
+        if longer in table:
+            phrase = longer
+            continue
+        codes.append(table[phrase])
+        code = len(table) + 2
+        if code < 4096:
+            table[longer] = code
+        phrase = symbol
+    if phrase:
+        codes.append(table[phrase])
+    codes.append(clear + 1)
+    return pack_codes(codes, minimum)
 
 
 def unpack(encoded, minimum):
@@ -73,12 +99,15 @@ def check(binary, folder):
     for minimum in range(2, 9):
         alphabet = 1 << minimum
         high_entropy = bytes(rng.randrange(alphabet) for _ in range(48000))
-        for data in (b"", bytes([1, 1, 1]), bytes(i % alphabet for i in range(3200)), high_entropy):
-            reference = fixed_literal_stream(data, minimum)
-            assert unpack(reference, minimum)[0] == data
-            input_file.write_bytes(reference)
-            subprocess.run([binary, "decode", str(minimum), input_file, output_file, str(len(data))], check=True)
-            assert output_file.read_bytes() == data
+        for data in (b"", bytes([1, 1, 1]), bytes([0, 1, 0, 1, 0, 1, 0]),
+                     bytes(i % alphabet for i in range(3200)), high_entropy):
+            for reference in (pack_codes([alphabet, *data, alphabet + 1], minimum),
+                              dictionary_stream(data, minimum)):
+                assert unpack(reference, minimum)[0] == data
+                input_file.write_bytes(reference)
+                subprocess.run([binary, "decode", str(minimum), input_file, output_file,
+                                str(len(data))], check=True)
+                assert output_file.read_bytes() == data
 
             input_file.write_bytes(data)
             subprocess.run([binary, "encode", str(minimum), input_file, output_file, str(len(data))], check=True)
@@ -87,7 +116,7 @@ def check(binary, folder):
             if data is high_entropy:
                 assert widths == set(range(minimum + 1, 13)) and resets > 1
             cases += 1
-    print(f"GIF LZW differential verified {cases} cases in both directions")
+    print(f"GIF LZW differential verified {cases * 2} reference decodes and {cases} encodes")
 
 
 if __name__ == "__main__":
